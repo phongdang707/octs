@@ -1,0 +1,16 @@
+id: ts-conventions
+name: TypeScript Conventions
+description: TypeScript coding standards and best practices
+triggers:
+  - typescript
+  - ts
+  - coding standards
+  - conventions
+file_patterns:
+  - "**/*.ts"
+  - "**/*.tsx"
+applicable_roles:
+  - dev
+  - qc
+token_estimate: 600
+lang: typescript

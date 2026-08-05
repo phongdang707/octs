@@ -1,0 +1,18 @@
+id: api-design-rest
+name: REST API Design
+description: RESTful API design patterns and best practices
+triggers:
+  - api
+  - rest
+  - endpoint
+  - route
+  - http
+file_patterns:
+  - "**/routes/**"
+  - "**/controllers/**"
+  - "**/api/**"
+applicable_roles:
+  - ba
+  - dev
+token_estimate: 700
+lang: null

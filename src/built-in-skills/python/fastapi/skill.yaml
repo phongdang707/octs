@@ -1,0 +1,13 @@
+id: fastapi
+name: FastAPI Framework
+description: FastAPI patterns and best practices
+triggers:
+  - fastapi
+  - api
+  - endpoint
+  - route
+file_patterns: []
+applicable_roles:
+  - dev
+token_estimate: 600
+lang: python

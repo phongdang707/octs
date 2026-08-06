@@ -3,3 +3,8 @@ dist/
 coverage/
 *.tgz
 .DS_Store
+
+# OCTS runtime
+.octs/history/
+.octs/cache/
+.octs/migration/

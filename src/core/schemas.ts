@@ -120,6 +120,35 @@ export const workflowSchema = z.object({
     .min(1),
 });
 
+/** Single service scan entry in `migration/scan-report.json` */
+const scanServiceEntrySchema = z.object({
+  serviceId: z.string().min(1),
+  path: z.string().min(1),
+  lang: z.string().min(1),
+  filesScanned: z.number().int().nonnegative(),
+  directories: z.array(z.string()),
+  detectedPatterns: z.array(z.string()),
+  scannedAt: z.string().min(1),
+});
+
+/** `migration/scan-report.json` */
+export const scanReportSchema = z.object({
+  projectName: z.string().min(1),
+  scannedAt: z.string().min(1),
+  services: z.array(scanServiceEntrySchema),
+});
+
+/** `migration/review-status.yaml` */
+export const reviewStatusSchema = z.object({
+  services: z.record(
+    z.string(),
+    z.object({
+      status: z.enum(['pending', 'approved', 'rejected']),
+      reviewedAt: z.string().nullable().default(null),
+    }),
+  ),
+});
+
 /** `.octs/manifest.yaml` */
 export const manifestSchema = z.object({
   project_type: z.enum(['single', 'multi-service']),

@@ -1,0 +1,15 @@
+id: rust-conventions
+name: Rust Conventions
+description: Rust coding standards and best practices
+triggers:
+  - rust
+  - rs
+  - coding standards
+  - conventions
+file_patterns:
+  - "**/*.rs"
+applicable_roles:
+  - dev
+  - qc
+token_estimate: 600
+lang: rust

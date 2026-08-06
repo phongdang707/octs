@@ -1,0 +1,16 @@
+id: python-testing
+name: Python Testing
+description: Testing patterns with pytest
+triggers:
+  - test
+  - testing
+  - pytest
+  - unittest
+file_patterns:
+  - "**/test_*.py"
+  - "**/*_test.py"
+applicable_roles:
+  - dev
+  - qc
+token_estimate: 500
+lang: python

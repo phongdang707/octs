@@ -1,0 +1,14 @@
+id: spring
+name: Spring Framework
+description: Spring Boot patterns and best practices
+triggers:
+  - spring
+  - spring boot
+  - bean
+  - controller
+  - service
+file_patterns: []
+applicable_roles:
+  - dev
+token_estimate: 600
+lang: java

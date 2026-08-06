@@ -1,4 +1,3 @@
-import { parse as parseYaml } from 'yaml';
 import { sessionMetaSchema } from './schemas.js';
 import { OctsError } from './errors.js';
 import { sanitizeSlug } from './sanitize.js';
@@ -15,6 +14,12 @@ function sessionDir(root: string, feature: string): string {
   return join(sessionsPath(root), feature);
 }
 
+/** Options for session creation */
+export interface CreateSessionOptions {
+  service?: string | null;
+  lang?: string | null;
+}
+
 /**
  * Creates a new session for a feature. Initializes meta.json with
  * pending status for all roles in the given order.
@@ -24,6 +29,7 @@ export async function createSession(
   feature: string,
   rolesOrder: string[],
   fs: FileSystem,
+  options?: CreateSessionOptions,
 ): Promise<SessionMeta> {
   const slug = sanitizeSlug(feature);
   const dir = sessionDir(projectRoot, slug);
@@ -42,18 +48,15 @@ export async function createSession(
 
   const meta: SessionMeta = {
     feature: slug,
-    service: null,
-    lang: null,
+    service: options?.service ?? null,
+    lang: options?.lang ?? null,
     status: 'pending',
     createdAt: now,
     updatedAt: now,
     roles,
   };
 
-  await fs.writeFile(
-    join(dir, 'meta.json'),
-    JSON.stringify(meta, null, 2),
-  );
+  await fs.writeFile(join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
 
   return meta;
 }
@@ -100,12 +103,13 @@ export async function getOrCreateSession(
   feature: string,
   rolesOrder: string[],
   fs: FileSystem,
+  options?: CreateSessionOptions,
 ): Promise<SessionMeta> {
   try {
     return await getSession(projectRoot, feature, fs);
   } catch (e) {
     if (e instanceof OctsError && e.code === 'SESSION_NOT_FOUND') {
-      return createSession(projectRoot, feature, rolesOrder, fs);
+      return createSession(projectRoot, feature, rolesOrder, fs, options);
     }
     throw e;
   }
@@ -191,10 +195,7 @@ export async function getRoleOutput(
   fs: FileSystem,
 ): Promise<string | null> {
   const slug = sanitizeSlug(feature);
-  const outputPath = join(
-    sessionDir(projectRoot, slug),
-    `${roleId}.md`,
-  );
+  const outputPath = join(sessionDir(projectRoot, slug), `${roleId}.md`);
   try {
     return await fs.readFile(outputPath, 'utf-8');
   } catch {

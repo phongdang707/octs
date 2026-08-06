@@ -1,0 +1,19 @@
+services:
+  - id: backend
+    path: backend
+    type: backend
+    lang: go
+    framework: gin
+    stack:
+      - postgresql
+      - redis
+    description: Backend API service
+  - id: frontend
+    path: frontend
+    type: frontend
+    lang: typescript
+    framework: nextjs
+    stack:
+      - react
+      - tailwind
+    description: Frontend web application

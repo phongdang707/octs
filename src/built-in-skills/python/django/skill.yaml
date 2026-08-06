@@ -1,0 +1,14 @@
+id: django
+name: Django Framework
+description: Django patterns and best practices
+triggers:
+  - django
+  - orm
+  - model
+  - view
+  - template
+file_patterns: []
+applicable_roles:
+  - dev
+token_estimate: 600
+lang: python

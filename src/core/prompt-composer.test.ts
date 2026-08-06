@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { composePrompt, type ComposeOptions } from './prompt-composer.js';
-import type { Role, Skill, FileSystem } from './types.js';
+import type {
+  Role,
+  Skill,
+  ServiceContext,
+  McpServersFile,
+  McpMappingsFile,
+  FileSystem,
+} from './types.js';
 
 function createMockFs(files: Record<string, string> = {}): FileSystem {
   return {
@@ -42,14 +49,6 @@ const DEV_ROLE: Role = {
   id: 'dev',
   name: 'Developer',
   persona: 'You are a senior software developer. Write clean, tested code.',
-  skill_ids: [],
-  default_mcp_suggested: [],
-};
-
-const BA_ROLE: Role = {
-  id: 'ba',
-  name: 'Business Analyst',
-  persona: 'You are a business analyst. Analyze requirements thoroughly.',
   skill_ids: [],
   default_mcp_suggested: [],
 };
@@ -109,7 +108,8 @@ describe('composePrompt', () => {
 
   it('includes skill prompts when available', async () => {
     const fs = createMockFs({
-      '/skills/api-design-rest/prompt.md': '# API Design\nUse RESTful conventions.',
+      '/skills/api-design-rest/prompt.md':
+        '# API Design\nUse RESTful conventions.',
     });
 
     const opts: ComposeOptions = {
@@ -132,7 +132,8 @@ describe('composePrompt', () => {
 
   it('includes previous role output as history', async () => {
     const fs = createMockFs({
-      '/project/.octs/history/sessions/login/ba.md': '# Login Spec\nUser enters email and password.',
+      '/project/.octs/history/sessions/login/ba.md':
+        '# Login Spec\nUser enters email and password.',
     });
 
     const opts: ComposeOptions = {
@@ -156,7 +157,8 @@ describe('composePrompt', () => {
 
   it('does not include history from roles after current role', async () => {
     const fs = createMockFs({
-      '/project/.octs/history/sessions/login/qc.md': 'QC output should not appear',
+      '/project/.octs/history/sessions/login/qc.md':
+        'QC output should not appear',
     });
 
     const opts: ComposeOptions = {
@@ -195,6 +197,85 @@ describe('composePrompt', () => {
     expect(prompt).toContain('Feature: **login**');
   });
 
+  it('includes service context section when provided', async () => {
+    const serviceContext: ServiceContext = {
+      id: 'backend',
+      lang: 'go',
+      framework: 'gin',
+      stack: ['postgresql', 'redis'],
+      description: 'Backend API service',
+    };
+
+    const opts: ComposeOptions = {
+      projectRoot: '/project',
+      feature: 'login',
+      role: DEV_ROLE,
+      skills: [],
+      skillsDir: '/skills',
+      context: {},
+      rolesOrder: ['dev'],
+      maxContextTokens: 4000,
+      maxSkillTokens: 2000,
+      serviceContext,
+      fs: createMockFs(),
+    };
+
+    const prompt = await composePrompt(opts);
+    expect(prompt).toContain('## Service Context');
+    expect(prompt).toContain('**Service:** backend');
+    expect(prompt).toContain('**Language:** go');
+    expect(prompt).toContain('**Framework:** gin');
+    expect(prompt).toContain('**Stack:** postgresql, redis');
+    expect(prompt).toContain('**Description:** Backend API service');
+  });
+
+  it('omits service context when not provided', async () => {
+    const opts: ComposeOptions = {
+      projectRoot: '/project',
+      feature: 'login',
+      role: DEV_ROLE,
+      skills: [],
+      skillsDir: '/skills',
+      context: {},
+      rolesOrder: ['dev'],
+      maxContextTokens: 4000,
+      maxSkillTokens: 2000,
+      fs: createMockFs(),
+    };
+
+    const prompt = await composePrompt(opts);
+    expect(prompt).not.toContain('## Service Context');
+  });
+
+  it('omits framework and stack when empty', async () => {
+    const serviceContext: ServiceContext = {
+      id: 'frontend',
+      lang: 'typescript',
+      framework: null,
+      stack: [],
+      description: 'Frontend app',
+    };
+
+    const opts: ComposeOptions = {
+      projectRoot: '/project',
+      feature: 'login',
+      role: DEV_ROLE,
+      skills: [],
+      skillsDir: '/skills',
+      context: {},
+      rolesOrder: ['dev'],
+      maxContextTokens: 4000,
+      maxSkillTokens: 2000,
+      serviceContext,
+      fs: createMockFs(),
+    };
+
+    const prompt = await composePrompt(opts);
+    expect(prompt).toContain('**Language:** typescript');
+    expect(prompt).not.toContain('**Framework:**');
+    expect(prompt).not.toContain('**Stack:**');
+  });
+
   it('follows correct order: persona → context → skills → history → task', async () => {
     const fs = createMockFs({
       '/skills/api-design-rest/prompt.md': 'SKILL_CONTENT',
@@ -225,5 +306,200 @@ describe('composePrompt', () => {
     expect(contextIdx).toBeLessThan(skillIdx);
     expect(skillIdx).toBeLessThan(historyIdx);
     expect(historyIdx).toBeLessThan(taskIdx);
+  });
+
+  it('writes last-context.json to cache', async () => {
+    const files: Record<string, string> = {};
+    const fs = createMockFs(files);
+
+    const opts: ComposeOptions = {
+      projectRoot: '/project',
+      feature: 'login',
+      role: DEV_ROLE,
+      skills: [],
+      skillsDir: '/skills',
+      context: {},
+      rolesOrder: ['dev'],
+      maxContextTokens: 4000,
+      maxSkillTokens: 2000,
+      fs,
+    };
+
+    await composePrompt(opts);
+    const cached = files['/project/.octs/cache/last-context.json'];
+    expect(cached).toBeDefined();
+    const parsed = JSON.parse(cached!);
+    expect(parsed.prompt).toContain('Developer');
+    expect(parsed.tokenCount).toBeGreaterThan(0);
+  });
+
+  it('truncates context when exceeding token budget', async () => {
+    const longContext: Record<string, string> = {};
+    for (let i = 0; i < 50; i++) {
+      longContext[`doc-${i}.md`] = `Content block ${i}. `.repeat(100);
+    }
+
+    const opts: ComposeOptions = {
+      projectRoot: '/project',
+      feature: 'login',
+      role: DEV_ROLE,
+      skills: [],
+      skillsDir: '/skills',
+      context: longContext,
+      rolesOrder: ['dev'],
+      maxContextTokens: 100,
+      maxSkillTokens: 100,
+      fs: createMockFs(),
+    };
+
+    const prompt = await composePrompt(opts);
+    expect(prompt).toBeDefined();
+    expect(prompt.length).toBeLessThan(
+      Object.values(longContext).join('').length,
+    );
+  });
+
+  it('includes MCP tools section when servers provided', async () => {
+    const mcpServers: McpServersFile = {
+      servers: [
+        {
+          id: 'github',
+          type: 'builtin',
+          command: 'npx',
+          args: [],
+          env: {},
+          description: 'GitHub MCP server',
+        },
+        {
+          id: 'filesystem',
+          type: 'builtin',
+          command: 'npx',
+          args: [],
+          env: {},
+          description: 'Filesystem MCP server',
+        },
+      ],
+    };
+
+    const opts: ComposeOptions = {
+      projectRoot: '/project',
+      feature: 'login',
+      role: DEV_ROLE,
+      skills: [],
+      skillsDir: '/skills',
+      context: {},
+      rolesOrder: ['dev'],
+      maxContextTokens: 4000,
+      maxSkillTokens: 2000,
+      mcpServers,
+      fs: createMockFs(),
+    };
+
+    const prompt = await composePrompt(opts);
+    expect(prompt).toContain('## Available MCP Tools');
+    expect(prompt).toContain('**github**');
+    expect(prompt).toContain('**filesystem**');
+  });
+
+  it('filters MCP tools by role mapping', async () => {
+    const mcpServers: McpServersFile = {
+      servers: [
+        {
+          id: 'github',
+          type: 'builtin',
+          command: 'npx',
+          args: [],
+          env: {},
+          description: 'GitHub',
+        },
+        {
+          id: 'filesystem',
+          type: 'builtin',
+          command: 'npx',
+          args: [],
+          env: {},
+          description: 'FS',
+        },
+      ],
+    };
+    const mcpMappings: McpMappingsFile = {
+      mappings: {
+        dev: { suggested: ['github'] },
+      },
+    };
+
+    const opts: ComposeOptions = {
+      projectRoot: '/project',
+      feature: 'login',
+      role: DEV_ROLE,
+      skills: [],
+      skillsDir: '/skills',
+      context: {},
+      rolesOrder: ['dev'],
+      maxContextTokens: 4000,
+      maxSkillTokens: 2000,
+      mcpServers,
+      mcpMappings,
+      fs: createMockFs(),
+    };
+
+    const prompt = await composePrompt(opts);
+    expect(prompt).toContain('**github**');
+    expect(prompt).not.toContain('**filesystem**');
+  });
+
+  it('omits MCP section when no servers', async () => {
+    const opts: ComposeOptions = {
+      projectRoot: '/project',
+      feature: 'login',
+      role: DEV_ROLE,
+      skills: [],
+      skillsDir: '/skills',
+      context: {},
+      rolesOrder: ['dev'],
+      maxContextTokens: 4000,
+      maxSkillTokens: 2000,
+      fs: createMockFs(),
+    };
+
+    const prompt = await composePrompt(opts);
+    expect(prompt).not.toContain('## Available MCP Tools');
+  });
+
+  it('respects skill token budget', async () => {
+    const skills: Skill[] = Array.from({ length: 10 }, (_, i) => ({
+      id: `skill-${i}`,
+      name: `Skill ${i}`,
+      description: `Skill ${i}`,
+      triggers: ['test'],
+      file_patterns: [],
+      applicable_roles: ['dev'],
+      token_estimate: 500,
+      lang: null,
+    }));
+
+    const fileMap: Record<string, string> = {};
+    for (let i = 0; i < 10; i++) {
+      fileMap[`/skills/skill-${i}/prompt.md`] = `Skill content ${i}. `.repeat(
+        200,
+      );
+    }
+
+    const opts: ComposeOptions = {
+      projectRoot: '/project',
+      feature: 'login',
+      role: DEV_ROLE,
+      skills,
+      skillsDir: '/skills',
+      context: {},
+      rolesOrder: ['dev'],
+      maxContextTokens: 4000,
+      maxSkillTokens: 100,
+      fs: createMockFs(fileMap),
+    };
+
+    const prompt = await composePrompt(opts);
+    const skillCount = (prompt.match(/### Skill \d+/g) ?? []).length;
+    expect(skillCount).toBeLessThan(10);
   });
 });

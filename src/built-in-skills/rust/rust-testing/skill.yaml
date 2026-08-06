@@ -1,0 +1,14 @@
+id: rust-testing
+name: Rust Testing
+description: Testing patterns in Rust
+triggers:
+  - test
+  - testing
+  - cargo test
+file_patterns:
+  - "**/*.rs"
+applicable_roles:
+  - dev
+  - qc
+token_estimate: 500
+lang: rust

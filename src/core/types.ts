@@ -9,6 +9,8 @@ import type {
   mcpMappingsFileSchema,
   workflowSchema,
   manifestSchema,
+  scanReportSchema,
+  reviewStatusSchema,
 } from './schemas.js';
 
 /** Platform-level configuration from `.octs/config.yaml` */
@@ -46,6 +48,12 @@ export type Workflow = z.infer<typeof workflowSchema>;
 
 /** Manifest from `.octs/manifest.yaml` */
 export type Manifest = z.infer<typeof manifestSchema>;
+
+/** Scan report from `migration/scan-report.json` */
+export type ScanReport = z.infer<typeof scanReportSchema>;
+
+/** Review status from `migration/review-status.yaml` */
+export type ReviewStatus = z.infer<typeof reviewStatusSchema>;
 
 /** Output mode for prompt delivery */
 export type OutputMode = OctsConfig['output']['mode'];

@@ -1,0 +1,18 @@
+id: jest-testing
+name: Jest/Vitest Testing
+description: Testing patterns with Jest or Vitest
+triggers:
+  - test
+  - testing
+  - jest
+  - vitest
+  - unit test
+  - spec
+file_patterns:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+applicable_roles:
+  - dev
+  - qc
+token_estimate: 500
+lang: typescript

@@ -14,7 +14,11 @@ describe('configSchema', () => {
   it('parses a valid config', () => {
     const result = configSchema.parse({
       version: 1,
-      project: { name: 'test-project', type: 'single', default_lang: 'typescript' },
+      project: {
+        name: 'test-project',
+        type: 'single',
+        default_lang: 'typescript',
+      },
       token_budget: { max_context_tokens: 4000, max_skill_tokens: 2000 },
       retrieval: { engine: 'flexsearch', max_results: 5 },
       output: { mode: 'stdout' },

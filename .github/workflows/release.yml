@@ -14,13 +14,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run verify
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn verify
       - uses: changesets/action@v1
         with:
-          publish: npm run release
-          version: npx changeset version
+          publish: yarn release
+          version: yarn changeset version
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -1,0 +1,14 @@
+id: nextjs
+name: Next.js Framework
+description: Next.js patterns and best practices
+triggers:
+  - nextjs
+  - next
+  - pages
+  - app router
+  - server component
+file_patterns: []
+applicable_roles:
+  - dev
+token_estimate: 600
+lang: typescript

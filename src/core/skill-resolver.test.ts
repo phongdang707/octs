@@ -53,7 +53,7 @@ const SKILL_TS_CONVENTIONS: Skill = {
   file_patterns: [],
   applicable_roles: ['dev'],
   token_estimate: 500,
-  lang: null,
+  lang: 'typescript',
 };
 
 const SKILL_API_DESIGN: Skill = {
@@ -75,7 +75,18 @@ const SKILL_JEST: Skill = {
   file_patterns: [],
   applicable_roles: ['dev', 'qc'],
   token_estimate: 400,
-  lang: null,
+  lang: 'typescript',
+};
+
+const SKILL_GO_CONVENTIONS: Skill = {
+  id: 'go-conventions',
+  name: 'Go Conventions',
+  description: 'Go coding standards',
+  triggers: ['go', 'golang', 'coding standards'],
+  file_patterns: [],
+  applicable_roles: ['dev', 'qc'],
+  token_estimate: 600,
+  lang: 'go',
 };
 
 describe('matchSkills', () => {
@@ -111,6 +122,35 @@ describe('matchSkills', () => {
     const matched = matchSkills(skills, 'TYPESCRIPT code', 'dev');
     expect(matched).toHaveLength(1);
     expect(matched[0]?.id).toBe('ts-conventions');
+  });
+
+  it('filters by language when lang is provided', () => {
+    const allSkills = [...skills, SKILL_GO_CONVENTIONS];
+    const matched = matchSkills(allSkills, 'coding standards', 'dev', 'go');
+    expect(matched).toHaveLength(1);
+    expect(matched[0]?.id).toBe('go-conventions');
+  });
+
+  it('includes lang-null skills regardless of language', () => {
+    const matched = matchSkills(skills, 'Build a REST API', 'dev', 'go');
+    expect(matched).toHaveLength(1);
+    expect(matched[0]?.id).toBe('api-design-rest');
+  });
+
+  it('includes all skills when lang is not provided', () => {
+    const allSkills = [...skills, SKILL_GO_CONVENTIONS];
+    const matched = matchSkills(allSkills, 'coding standards', 'dev');
+    expect(matched).toHaveLength(2);
+  });
+
+  it('excludes skills with non-matching lang', () => {
+    const matched = matchSkills(
+      [SKILL_TS_CONVENTIONS, SKILL_GO_CONVENTIONS],
+      'coding standards',
+      'dev',
+      'python',
+    );
+    expect(matched).toHaveLength(0);
   });
 });
 
@@ -154,13 +194,24 @@ describe('loadSkills', () => {
 });
 
 describe('loadSkillPrompt', () => {
-  it('loads prompt.md content', async () => {
+  it('loads prompt.md from direct path', async () => {
     const fs = createMockFs({
-      '/skills/ts-conventions/prompt.md': '# TypeScript Conventions\nUse strict mode.',
+      '/skills/ts-conventions/prompt.md':
+        '# TypeScript Conventions\nUse strict mode.',
     });
 
     const prompt = await loadSkillPrompt('/skills', 'ts-conventions', fs);
     expect(prompt).toContain('strict mode');
+  });
+
+  it('loads prompt.md from language subdirectory', async () => {
+    const fs = createMockFs({
+      '/builtin/typescript/ts-conventions/prompt.md':
+        '# TS Conventions\nStrict mode.',
+    });
+
+    const prompt = await loadSkillPrompt('/builtin', 'ts-conventions', fs);
+    expect(prompt).toContain('Strict mode');
   });
 
   it('throws SKILL_NOT_FOUND when prompt missing', async () => {
@@ -180,9 +231,12 @@ describe('resolveSkills', () => {
       description: 'Custom TS conventions',
     };
     const fs = createMockFs({
-      '/project/.octs/skills/ts-conventions/skill.yaml': toYaml(customTsConventions),
-      '/builtin/ts-conventions/skill.yaml': toYaml(SKILL_TS_CONVENTIONS),
-      '/builtin/api-design-rest/skill.yaml': toYaml(SKILL_API_DESIGN),
+      '/project/.octs/skills/ts-conventions/skill.yaml':
+        toYaml(customTsConventions),
+      '/builtin/typescript/ts-conventions/skill.yaml':
+        toYaml(SKILL_TS_CONVENTIONS),
+      '/builtin/typescript/api-design-rest/skill.yaml':
+        toYaml(SKILL_API_DESIGN),
     });
 
     const skills = await resolveSkills(
@@ -197,19 +251,60 @@ describe('resolveSkills', () => {
     expect(skills).toHaveLength(2);
   });
 
-  it('returns built-in skills when no custom exist', async () => {
+  it('loads built-in skills from language subdirectories', async () => {
     const fs = createMockFs({
-      '/builtin/ts-conventions/skill.yaml': toYaml(SKILL_TS_CONVENTIONS),
+      '/builtin/typescript/ts-conventions/skill.yaml':
+        toYaml(SKILL_TS_CONVENTIONS),
+      '/builtin/go/go-conventions/skill.yaml': toYaml(SKILL_GO_CONVENTIONS),
     });
 
     const skills = await resolveSkills(
       '/project',
       '/builtin',
-      'TypeScript code',
+      'coding standards',
       'dev',
       fs,
     );
-    expect(skills).toHaveLength(1);
-    expect(skills[0]?.id).toBe('ts-conventions');
+    expect(skills).toHaveLength(2);
+  });
+
+  it('filters by language when lang is provided', async () => {
+    const fs = createMockFs({
+      '/builtin/typescript/ts-conventions/skill.yaml':
+        toYaml(SKILL_TS_CONVENTIONS),
+      '/builtin/go/go-conventions/skill.yaml': toYaml(SKILL_GO_CONVENTIONS),
+      '/builtin/typescript/api-design-rest/skill.yaml':
+        toYaml(SKILL_API_DESIGN),
+    });
+
+    const skills = await resolveSkills(
+      '/project',
+      '/builtin',
+      'coding standards api',
+      'dev',
+      fs,
+      'go',
+    );
+    const ids = skills.map((s) => s.id);
+    expect(ids).toContain('go-conventions');
+    expect(ids).toContain('api-design-rest');
+    expect(ids).not.toContain('ts-conventions');
+  });
+
+  it('returns all skills when lang is not provided', async () => {
+    const fs = createMockFs({
+      '/builtin/typescript/ts-conventions/skill.yaml':
+        toYaml(SKILL_TS_CONVENTIONS),
+      '/builtin/go/go-conventions/skill.yaml': toYaml(SKILL_GO_CONVENTIONS),
+    });
+
+    const skills = await resolveSkills(
+      '/project',
+      '/builtin',
+      'coding standards',
+      'dev',
+      fs,
+    );
+    expect(skills).toHaveLength(2);
   });
 });

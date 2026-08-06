@@ -1,0 +1,14 @@
+id: java-conventions
+name: Java Conventions
+description: Java coding standards and best practices
+triggers:
+  - java
+  - coding standards
+  - conventions
+file_patterns:
+  - "**/*.java"
+applicable_roles:
+  - dev
+  - qc
+token_estimate: 600
+lang: java

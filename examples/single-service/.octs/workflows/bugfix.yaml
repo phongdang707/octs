@@ -1,0 +1,6 @@
+name: bugfix
+steps:
+  - role: dev
+    needs: null
+  - role: qc
+    needs: dev

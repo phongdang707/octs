@@ -1,0 +1,20 @@
+version: 1
+project:
+  name: "platform"
+  type: multi-service
+  default_lang: typescript
+token_budget:
+  max_context_tokens: 4000
+  max_skill_tokens: 2000
+retrieval:
+  engine: flexsearch
+  max_results: 5
+output:
+  mode: stdout
+roles:
+  order:
+    - ba
+    - dev
+    - qc
+    - devops
+    - automation

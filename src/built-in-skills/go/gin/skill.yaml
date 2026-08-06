@@ -1,0 +1,14 @@
+id: gin
+name: Gin Framework
+description: Gin HTTP framework patterns and best practices
+triggers:
+  - gin
+  - http
+  - router
+  - middleware
+  - handler
+file_patterns: []
+applicable_roles:
+  - dev
+token_estimate: 600
+lang: go

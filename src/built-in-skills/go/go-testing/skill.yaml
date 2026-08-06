@@ -1,0 +1,15 @@
+id: go-testing
+name: Go Testing
+description: Testing patterns with Go standard testing package
+triggers:
+  - test
+  - testing
+  - go test
+  - benchmark
+file_patterns:
+  - "**/*_test.go"
+applicable_roles:
+  - dev
+  - qc
+token_estimate: 500
+lang: go

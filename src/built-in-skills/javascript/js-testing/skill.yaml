@@ -1,0 +1,16 @@
+id: js-testing
+name: JavaScript Testing
+description: Testing patterns with Jest for JavaScript
+triggers:
+  - test
+  - testing
+  - jest
+  - spec
+file_patterns:
+  - "**/*.test.js"
+  - "**/*.spec.js"
+applicable_roles:
+  - dev
+  - qc
+token_estimate: 500
+lang: javascript

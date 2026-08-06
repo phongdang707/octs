@@ -1,0 +1,16 @@
+id: js-conventions
+name: JavaScript Conventions
+description: JavaScript coding standards and best practices
+triggers:
+  - javascript
+  - js
+  - coding standards
+  - conventions
+file_patterns:
+  - "**/*.js"
+  - "**/*.jsx"
+applicable_roles:
+  - dev
+  - qc
+token_estimate: 600
+lang: javascript

@@ -7,8 +7,8 @@ Thank you for your interest in contributing to OCTS!
 ```bash
 git clone <repo-url>
 cd octs
-npm ci
-npm run verify
+yarn install --frozen-lockfile
+yarn verify
 ```
 
 ## Commit Convention
@@ -26,7 +26,7 @@ Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `ci`
 1. Fork the repository
 2. Create a feature branch
 3. Write tests alongside code
-4. Ensure `npm run verify` passes
+4. Ensure `yarn verify` passes
 5. Submit a pull request
 
 ## Code Standards

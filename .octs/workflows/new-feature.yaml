@@ -1,0 +1,12 @@
+name: new-feature
+steps:
+  - role: ba
+    needs: null
+  - role: dev
+    needs: ba
+  - role: qc
+    needs: dev
+  - role: devops
+    needs: qc
+  - role: automation
+    needs: devops

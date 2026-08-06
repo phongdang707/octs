@@ -51,7 +51,12 @@ describe('createSession', () => {
     const files: Record<string, string> = {};
     const fs = createMockFs(files);
 
-    const meta = await createSession('/project', 'login', ['ba', 'dev', 'qc'], fs);
+    const meta = await createSession(
+      '/project',
+      'login',
+      ['ba', 'dev', 'qc'],
+      fs,
+    );
 
     expect(meta.feature).toBe('login');
     expect(meta.status).toBe('pending');
@@ -70,6 +75,32 @@ describe('createSession', () => {
     await expect(
       createSession('/project', '../hack', ['dev'], fs),
     ).rejects.toThrow(OctsError);
+  });
+
+  it('stores service and lang when provided', async () => {
+    const files: Record<string, string> = {};
+    const fs = createMockFs(files);
+
+    const meta = await createSession('/project', 'login', ['dev'], fs, {
+      service: 'backend',
+      lang: 'go',
+    });
+
+    expect(meta.service).toBe('backend');
+    expect(meta.lang).toBe('go');
+
+    const saved = JSON.parse(
+      files['/project/.octs/history/sessions/login/meta.json']!,
+    );
+    expect(saved.service).toBe('backend');
+    expect(saved.lang).toBe('go');
+  });
+
+  it('defaults service and lang to null when not provided', async () => {
+    const fs = createMockFs();
+    const meta = await createSession('/project', 'signup', ['dev'], fs);
+    expect(meta.service).toBeNull();
+    expect(meta.lang).toBeNull();
   });
 });
 
@@ -127,7 +158,12 @@ describe('getOrCreateSession', () => {
 
   it('creates new session if not found', async () => {
     const fs = createMockFs();
-    const result = await getOrCreateSession('/project', 'signup', ['ba', 'dev'], fs);
+    const result = await getOrCreateSession(
+      '/project',
+      'signup',
+      ['ba', 'dev'],
+      fs,
+    );
     expect(result.feature).toBe('signup');
     expect(result.status).toBe('pending');
   });
@@ -143,7 +179,12 @@ describe('updateRoleStatus', () => {
     await setupSession(fs);
 
     const updated = await updateRoleStatus(
-      '/project', 'login', 'ba', 'in_progress', null, fs,
+      '/project',
+      'login',
+      'ba',
+      'in_progress',
+      null,
+      fs,
     );
     expect(updated.roles['ba']?.status).toBe('in_progress');
     expect(updated.status).toBe('in_progress');
@@ -155,7 +196,12 @@ describe('updateRoleStatus', () => {
 
     await updateRoleStatus('/project', 'login', 'ba', 'in_progress', null, fs);
     const updated = await updateRoleStatus(
-      '/project', 'login', 'ba', 'done', 'BA output', fs,
+      '/project',
+      'login',
+      'ba',
+      'done',
+      'BA output',
+      fs,
     );
     expect(updated.roles['ba']?.status).toBe('done');
     expect(updated.roles['ba']?.output).toBe('BA output');
@@ -175,7 +221,14 @@ describe('updateRoleStatus', () => {
     await setupSession(fs);
 
     try {
-      await updateRoleStatus('/project', 'login', 'missing', 'in_progress', null, fs);
+      await updateRoleStatus(
+        '/project',
+        'login',
+        'missing',
+        'in_progress',
+        null,
+        fs,
+      );
     } catch (e) {
       expect((e as OctsError).code).toBe('ROLE_NOT_FOUND');
     }
@@ -185,7 +238,14 @@ describe('updateRoleStatus', () => {
     const fs = createMockFs();
     await createSession('/project', 'feat', ['dev'], fs);
     await updateRoleStatus('/project', 'feat', 'dev', 'in_progress', null, fs);
-    const result = await updateRoleStatus('/project', 'feat', 'dev', 'done', 'output', fs);
+    const result = await updateRoleStatus(
+      '/project',
+      'feat',
+      'dev',
+      'done',
+      'output',
+      fs,
+    );
     expect(result.status).toBe('done');
   });
 
@@ -193,7 +253,14 @@ describe('updateRoleStatus', () => {
     const fs = createMockFs();
     await createSession('/project', 'feat', ['ba', 'dev'], fs);
     await updateRoleStatus('/project', 'feat', 'ba', 'in_progress', null, fs);
-    const result = await updateRoleStatus('/project', 'feat', 'ba', 'failed', null, fs);
+    const result = await updateRoleStatus(
+      '/project',
+      'feat',
+      'ba',
+      'failed',
+      null,
+      fs,
+    );
     expect(result.status).toBe('failed');
   });
 
@@ -214,7 +281,13 @@ describe('saveRoleOutput / getRoleOutput', () => {
     const fs = createMockFs();
     await createSession('/project', 'login', ['ba'], fs);
 
-    await saveRoleOutput('/project', 'login', 'ba', '# BA Analysis\nLogin spec.');
+    await saveRoleOutput(
+      '/project',
+      'login',
+      'ba',
+      '# BA Analysis\nLogin spec.',
+      fs,
+    );
     const content = await getRoleOutput('/project', 'login', 'ba', fs);
     expect(content).toContain('BA Analysis');
   });

@@ -69,10 +69,7 @@ async function outputFile(
   fs?: FileSystem,
 ): Promise<void> {
   if (!filePath) {
-    throw new OctsError(
-      'OUTPUT_FAILED',
-      'File output requires --file path',
-    );
+    throw new OctsError('OUTPUT_FAILED', 'File output requires --file path');
   }
   if (!fs) {
     throw new OctsError(

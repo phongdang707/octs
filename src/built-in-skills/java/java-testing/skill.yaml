@@ -1,0 +1,15 @@
+id: java-testing
+name: Java Testing
+description: Testing patterns with JUnit and Mockito
+triggers:
+  - test
+  - testing
+  - junit
+  - mockito
+file_patterns:
+  - "**/test/**/*.java"
+applicable_roles:
+  - dev
+  - qc
+token_estimate: 500
+lang: java

@@ -57,7 +57,7 @@
     "clipboardy": "^5.3.2",
     "commander": "^15.0.0",
     "flexsearch": "^0.8.212",
-    "gpt-tokenizer": "^3.4.0",
+    "gpt-tokenizer": "^4.0.0",
     "simple-git": "^3.36.0",
     "yaml": "^2.9.0",
     "zod": "^4.4.3"
